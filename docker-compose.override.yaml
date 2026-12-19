@@ -7,12 +7,25 @@ x-ustreamer-svc: &ustreamer-svc
     --port=8080
     --slowdown
     --device=/dev/webcam
-    --resolution=1280x960
-    --format=MJPEG
-    --desired-fps=30
+    --resolution=640x480
+    --format=YUYV
+    --desired-fps=15
 
 ## Add your personal config here
 services:
+  ## Deployment via the remote `pi3two` docker context, see docs/adr/0002.
+  ## Relative bind mounts resolve on the MacBook but the daemon looks on the Pi,
+  ## so repoint them (same target path = replaces the upstream mount) to the rsynced copy on the Pi.
+  klipper:
+    volumes:
+      - /home/pi/my-prind/config:/opt/printer_data/config
+  moonraker:
+    volumes:
+      - /home/pi/my-prind/config:/opt/printer_data/config
+  init:
+    volumes:
+      - /home/pi/my-prind:/prind
+
   webcam:
     <<: *ustreamer-svc
     devices:

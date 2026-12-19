@@ -8,6 +8,94 @@ This means you can use end-of-life or cutting-edge operating systems, and anythi
 
 With a single command, you can start up Klipper and its accompanying applications.
 
+## My setup (fork)
+
+Creality Ender-3 V2 Neo (V4.2.2 board, GD32F303, CR Touch) controlled by Klipper + Fluidd on the Raspberry Pi `pi3two`, deployed from a MacBook. See [GLOSSARY.md](GLOSSARY.md) and [docs/adr](docs/adr).
+
+### Deploy from the MacBook
+
+The remote docker context cannot bind-mount `./config` (see [ADR 0002](docs/adr/0002-deploy-via-docker-context-with-rsynced-config.md)), so always use `make`, which syncs `config/` to `pi@pi3two.lan:/home/pi/my-prind` first:
+
+```sh
+docker context use pi3two
+make up          # Config Sync + docker compose --profile fluidd up -d
+make restart     # Config Sync + restart klipper and moonraker after editing config/
+make klippy-log  # logs are not sent to docker, read klippy.log
+make down
+```
+
+The UI is at `http://pi3two.lan` (the `avahi-alias` service of the pi3two project is not used).
+
+### Build the MCU firmware
+
+Config: `config/build.config` (STM32F103, 28KiB bootloader, USART1 PA10/PA9, as in Klipper's `config/printer-creality-ender3-v2-neo-2022.cfg`). Build on the MacBook, not on the Pi: the tools image is ~7 GB and the Pi's SD card is only 8 GB. The Lima VM mounts host paths read-only, so feed the config through stdin and copy the result out:
+
+```sh
+limactl start default    # provides the `colima` docker context
+docker --context colima create -i --name klipper-build -w /opt/klipper --entrypoint bash \
+  mkuf/klipper:latest-tools -c 'cat > .config && make olddefconfig >/dev/null && make -j4 2>&1 | tail -3'
+docker --context colima start -ai klipper-build < config/build.config
+mkdir -p out && docker --context colima cp klipper-build:/opt/klipper/out/klipper.bin out/klipper.bin
+docker --context colima rm klipper-build
+limactl stop default
+```
+
+### Flash the board
+
+The V4.2.2 bootloader only flashes a `.bin` whose name differs from the one flashed last, so never reuse a name. Use a small (<= 4 GB, ideally 2 GB) SD card; users report needing to try several cards and USB cables. Hardware facts verified against Klipper's `config/printer-creality-ender3-v2-neo-2022.cfg`, which states it also works for the GD32F303-based Creality 4.2.2 board.
+
+1. Keep the Rollback Firmware (see below) on your Mac before you start.
+2. Format the SD card as FAT32 (forum reports recommend a 4096-byte allocation unit; macOS Disk Utility does not let you choose it, so if the flash fails, retry with a different card, cable or formatting tool). Double-check the disk identifier with `diskutil list external physical` before erasing, and never `ls` a card you did not format: a failing card can hang `ls` and `diskutil` until the Mac is rebooted.
+3. Copy only `out/klipper.bin`, renamed to a short unique name such as `e121926a.bin` (E, date, attempt letter). Exactly one file must be on the card. Eject cleanly and check the file size is 41700 bytes (SHA-256 of the 2026-12-19 build: `7e484d00a1456ef19e34b3c4c2c29237a767442cf8bdac6a0b6f0321f954a762`).
+4. Power the printer off, insert the card, power on. The screen stays on the Creality logo or blank; wait about 1 minute. There is no progress indicator.
+5. Power off and remove the card, then power on again. The USB cable to the Pi stays connected throughout.
+6. Check `ls /dev/serial/by-id` on the Pi still shows `usb-1a86_USB_Serial-if00-port0`. Marlin shows up as the same CH340 device, so this does not prove the flash worked; step 7 does.
+7. `make up`, then `make klippy-log`: the log must contain `Loaded MCU 'mcu' 143 commands (v0.14.0-...` with the version of your build, and `curl http://pi3two.lan/printer/info` must return `"state":"ready"`. If the MCU never connects, try another SD card or USB cable, then the `STM32F103GD_DISABLE_SWD` low-level option, then roll back (below).
+
+#### If the Mac cannot mount the SD card
+
+macOS disk arbitration can hang (stale `/Volumes/KLIPPER*` mount points, `diskutil` timing out); a reboot fixes it. Alternative: write the file from any Linux host without `sudo` using a throwaway container (done from `nuc5.lan`; `jan` is in the `docker` group). The card must already be FAT32:
+
+```sh
+scp out/klipper.bin jan@nuc5.lan:/tmp/e121926a.bin
+ssh jan@nuc5.lan 'lsblk -o NAME,SIZE,LABEL,TRAN'    # find the card, here /dev/mmcblk0p1
+ssh jan@nuc5.lan 'docker run --rm --device /dev/mmcblk0p1 --cap-add SYS_ADMIN --security-opt apparmor=unconfined \
+  -v /tmp/e121926a.bin:/src/e121926a.bin:ro debian:bookworm-slim sh -c \
+  "mkdir -p /mnt/sd && mount -t vfat /dev/mmcblk0p1 /mnt/sd && cp /src/e121926a.bin /mnt/sd/ && sync \
+   && sha256sum /mnt/sd/e121926a.bin && umount /mnt/sd"'
+```
+
+Compare the printed checksum with `shasum -a 256 out/klipper.bin`.
+
+### First boot checks
+
+Open `http://pi3two.lan` (Fluidd) and use its console. Keep a hand near the power switch until homing works. Nothing below heats or moves the printer unless stated.
+
+1. **Temperatures**: hotend and bed must show room temperature (about 18-25 °C). A reading of 0 or the maximum means a wrong sensor or loose connector: do not heat.
+2. **Endstops**: run `QUERY_ENDSTOPS`. It reads the limit switches and prints e.g. `x:open y:open z:open`. Move X and Y away from their switches first, check both read `open`, then hold each switch pressed and run it again: that axis must read `TRIGGERED`. If a switch reads inverted, toggle the `!` before its `endstop_pin` (`^PA5` for X, `^PA6` for Y); if it never changes, check the connector. Z has no switch: it homes with the CR Touch (`probe:z_virtual_endstop`), so ignore its value here. Do not run `G28` until X and Y pass.
+3. **CR Touch**: `BLTOUCH_DEBUG COMMAND=pin_down`, then `pin_up`, then `QUERY_PROBE`.
+4. **Homing**: with an empty bed run `G28` (moves to X160 Y120 first, see `[safe_z_home]`). If an axis runs the wrong way or does not stop, power off and toggle the `!` on its `dir_pin`.
+5. **Z offset**: `G28`, `PROBE_CALIBRATE`, adjust with `TESTZ Z=-0.1` / `TESTZ Z=+0.1` until a sheet of paper drags slightly under the nozzle, then `ACCEPT` and `SAVE_CONFIG`.
+6. **PID tuning** (the values in `printer.cfg` are upstream defaults; part-cooling fan off, stay next to the printer): `PID_CALIBRATE HEATER=extruder TARGET=200` and `PID_CALIBRATE HEATER=heater_bed TARGET=60`, each followed by `SAVE_CONFIG`.
+
+`SAVE_CONFIG` appends an `#*# <---------------------- SAVE_CONFIG ---------------------->` block to `printer.cfg` on the Pi. The next Config Sync would overwrite it, so copy it back into the repo first:
+
+```sh
+rsync -av pi@pi3two.lan:/home/pi/my-prind/config/printer.cfg config/printer.cfg
+git diff config/printer.cfg
+```
+
+Status 2026-12-19: firmware flashed, stack running, homing works, temperatures read plausibly. Still open: Z offset, PID tuning, `START_PRINT`/`END_PRINT` macros, and replacing the Marlin-only `G29`/`M500` in the Cura Start G-code (Klipper rejects them as unknown commands).
+
+### Disk space on pi3two
+
+The Pi's SD card is only 8 GB, so never pull `mkuf/klipper:latest-tools` (~7 GB) there. The stack itself needs roughly 1.5 GB. If an interrupted pull leaves orphaned layers, `docker system prune -af && docker builder prune -af` over the `pi3two` context releases them after a few seconds. `sudo` needs a password on the Pi, so OS-level cleanup (apt cache, locales) must be done on the Pi itself.
+
+### Rollback to Marlin
+
+Download the original Creality firmware for the V4.2.2 board / Ender-3 V2 Neo from [Creality's downloads](https://www.creality.com/download), copy the `.bin` to the SD card (a new file name) and power on. Do not commit the `.bin`. Then use the `my-octoprint` repository for OctoPrint.
+
+
 ## Supported Applications
 <details>
 <summary>Click to expand</summary>
