@@ -89,7 +89,7 @@ git diff config/printer.cfg
 
 ### Cura G-code
 
-`START_PRINT` heats, homes, probes a fresh Bed Mesh (never stored) and draws a prime line; `END_PRINT` heats off, retracts, lifts and parks. Replace the Marlin-only `G29`/`M500` start/end G-code in Cura (Machine Settings) with:
+`START_PRINT` heats, homes, probes a fresh Bed Mesh (never stored) and draws a prime line; `END_PRINT` heats off, retracts, lifts and parks. Replace the Marlin-only `G29`/`M500` start/end G-code in Cura (Machine Settings) with the following; the original is saved in [`docs/cura-marlin-gcode.md`](docs/cura-marlin-gcode.md):
 
 ```
 START_PRINT BED_TEMP={material_bed_temperature_layer_0} EXTRUDER_TEMP={material_print_temperature_layer_0}
