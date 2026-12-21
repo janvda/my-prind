@@ -75,8 +75,10 @@ Open `http://pi3two.lan` (Fluidd) and use its console. Keep a hand near the powe
 2. **Endstops**: run `QUERY_ENDSTOPS`. It reads the limit switches and prints e.g. `x:open y:open z:open`. Move X and Y away from their switches first, check both read `open`, then hold each switch pressed and run it again: that axis must read `TRIGGERED`. If a switch reads inverted, toggle the `!` before its `endstop_pin` (`^PA5` for X, `^PA6` for Y); if it never changes, check the connector. Z has no switch: it homes with the CR Touch (`probe:z_virtual_endstop`), so ignore its value here. Do not run `G28` until X and Y pass.
 3. **CR Touch**: `BLTOUCH_DEBUG COMMAND=pin_down`, then `pin_up`, then `QUERY_PROBE`.
 4. **Homing**: with an empty bed run `G28` (moves to X160 Y120 first, see `[safe_z_home]`). If an axis runs the wrong way or does not stop, power off and toggle the `!` on its `dir_pin`.
-5. **Z offset**: `G28`, `PROBE_CALIBRATE`, adjust with `TESTZ Z=-0.1` / `TESTZ Z=+0.1` until a sheet of paper drags slightly under the nozzle, then `ACCEPT` and `SAVE_CONFIG`.
-6. **PID tuning** (the values in `printer.cfg` are upstream defaults; part-cooling fan off, stay next to the printer): `PID_CALIBRATE HEATER=extruder TARGET=200` and `PID_CALIBRATE HEATER=heater_bed TARGET=60`, each followed by `SAVE_CONFIG`.
+5. **PID tuning** (the values in `printer.cfg` are upstream defaults; part-cooling fan off, stay next to the printer): `PID_CALIBRATE HEATER=extruder TARGET=240` and `PID_CALIBRATE HEATER=heater_bed TARGET=80` (PETG; extruder `max_temp` is 250), each followed by `SAVE_CONFIG`.
+6. **Manual bed levelling**: level the bed with the knobs once (paper test at the four corners). The Bed Mesh only compensates small tilt.
+7. **Z offset** (hot, PETG): heat the bed to 80 °C (`M190 S80`), `G28`, `PROBE_CALIBRATE`, adjust with `TESTZ Z=-0.1` / `TESTZ Z=+0.1` until a sheet of paper drags slightly under the nozzle, then `ACCEPT` and `SAVE_CONFIG`.
+8. **Extruder `rotation_distance`** (nozzle at 240 °C, twice): mark the filament 120 mm above the extruder entry, run `G1 E100 F60` (preceded by `M83`), measure the mark's remaining distance. `new = 34.406 × (120 - remaining) / 100`; edit `rotation_distance` in `[extruder]` once the two runs agree.
 
 `SAVE_CONFIG` appends an `#*# <---------------------- SAVE_CONFIG ---------------------->` block to `printer.cfg` on the Pi. The next Config Sync would overwrite it, so copy it back into the repo first:
 
@@ -85,7 +87,21 @@ rsync -av pi@pi3two.lan:/home/pi/my-prind/config/printer.cfg config/printer.cfg
 git diff config/printer.cfg
 ```
 
-Status 2026-12-19: firmware flashed, stack running, homing works, temperatures read plausibly. Still open: Z offset, PID tuning, `START_PRINT`/`END_PRINT` macros, and replacing the Marlin-only `G29`/`M500` in the Cura Start G-code (Klipper rejects them as unknown commands).
+### Cura G-code
+
+`START_PRINT` heats, homes, probes a fresh Bed Mesh (never stored) and draws a prime line; `END_PRINT` heats off, retracts, lifts and parks. Replace the Marlin-only `G29`/`M500` start/end G-code in Cura (Machine Settings) with:
+
+```
+START_PRINT BED_TEMP={material_bed_temperature_layer_0} EXTRUDER_TEMP={material_print_temperature_layer_0}
+```
+
+```
+END_PRINT
+```
+
+PETG profile in Cura: nozzle 235-245 °C (first layer 240 °C), bed 75-85 °C (first layer 80 °C), fan 20-40 % (first layer 0 %), print speed 40-60 mm/s. Fan and speed are slicer settings; `max_velocity: 150` in `printer.cfg` is only the upper limit. `START_PRINT` defaults to 80 °C / 240 °C if called without parameters.
+
+Status 2026-12-21: firmware flashed, stack running, homing works, Z offset provisional. Still open: PID tuning, hot Z offset check, `rotation_distance`, pasting the G-code above into Cura, first test print.
 
 ### Disk space on pi3two
 

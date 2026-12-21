@@ -31,3 +31,20 @@ _Avoid_: Backup, stock firmware
 **Print Volume**:
 The reachable build space of the printer: 220 × 220 × 250 mm with the origin at the lower left. Klipper and the slicer must agree on it.
 _Avoid_: Bed size, build plate size, position_max
+
+**Calibration**:
+A measurement run, started by the user at the printer, whose result is stored so later prints behave consistently. In scope for first prints: heater tuning, Z Offset, Bed Mesh and extruder feed distance. Input shaping, pressure advance and flow are deferred.
+_Avoid_: Tuning, setup, levelling
+
+**Z Offset**:
+The distance between the probe trigger point and the nozzle touching the bed, verified at printing temperature.
+_Avoid_: Babystep, first layer height
+
+**Bed Mesh**:
+The map of how far the bed surface deviates from flat, probed at the start of every print and used to compensate the first layers. It is never stored between prints.
+_Avoid_: Levelling, bed levelling
+
+**Saved Config**:
+The results of Calibrations written back by Klipper on the Pi, which exist only there until copied into the Config Directory. A Config Sync before that copy discards them.
+_Avoid_: Autosave, SAVE_CONFIG block
+
