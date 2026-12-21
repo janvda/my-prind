@@ -78,7 +78,7 @@ Open `http://pi3two.lan` (Fluidd) and use its console. Keep a hand near the powe
 5. **PID tuning** (the values in `printer.cfg` are upstream defaults; part-cooling fan off, stay next to the printer): `PID_CALIBRATE HEATER=extruder TARGET=240` and `PID_CALIBRATE HEATER=heater_bed TARGET=80` (PETG; extruder `max_temp` is 250), each followed by `SAVE_CONFIG`.
 6. **Manual bed levelling**: level the bed with the knobs once (paper test at the four corners). The Bed Mesh only compensates small tilt.
 7. **Z offset** (hot, PETG): heat the bed to 80 °C (`M190 S80`), `G28`, `PROBE_CALIBRATE`, adjust with `TESTZ Z=-0.1` / `TESTZ Z=+0.1` until a sheet of paper drags slightly under the nozzle, then `ACCEPT` and `SAVE_CONFIG`.
-8. **Extruder `rotation_distance`** (nozzle at 240 °C, twice): mark the filament 120 mm above the extruder entry, run `G1 E100 F60` (preceded by `M83`), measure the mark's remaining distance. `new = 34.406 × (120 - remaining) / 100`; edit `rotation_distance` in `[extruder]` once the two runs agree.
+8. **Extruder `rotation_distance`** (nozzle at 240 °C, twice; upstream 34.406 fed 91 mm per 100 mm on this printer): mark the filament 120 mm above the extruder entry, run `G1 E100 F60` (preceded by `M83`), measure the mark's remaining distance. `new = 34.406 × (120 - remaining) / 100`; edit `rotation_distance` in `[extruder]` once the two runs agree.
 
 `SAVE_CONFIG` appends an `#*# <---------------------- SAVE_CONFIG ---------------------->` block to `printer.cfg` on the Pi. The next Config Sync would overwrite it, so copy it back into the repo first:
 
@@ -101,7 +101,7 @@ END_PRINT
 
 PETG profile in Cura: nozzle 235-245 °C (first layer 240 °C), bed 75-85 °C (first layer 80 °C), fan 20-40 % (first layer 0 %), print speed 40-60 mm/s. Fan and speed are slicer settings; `max_velocity: 150` in `printer.cfg` is only the upper limit. `START_PRINT` defaults to 80 °C / 240 °C if called without parameters.
 
-Status 2026-12-21: firmware flashed, stack running, homing works, Z offset provisional. Still open: PID tuning, hot Z offset check, `rotation_distance`, pasting the G-code above into Cura, first test print.
+Status 2026-12-21: firmware flashed, stack running, homing works. Calibrated for PETG: extruder and bed PID, hot Z offset (1.3), Bed Mesh check (0.26 mm spread), `rotation_distance` (31.309, verified: 101 mm fed for 100 mm commanded). Still open: pasting the G-code above into Cura, first test print.
 
 ### Disk space on pi3two
 
