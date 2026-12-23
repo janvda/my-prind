@@ -39,9 +39,44 @@ Lost communication with MCU 'mcu'
 2. **Electromagnetic Interference (EMI)**:
    Unshielded or long USB cables running close to 24V power supply wires or stepper motor harnesses pick up inductive noise spikes.
 
+## 5V VBUS Tape Mod Instructions
+
+### USB-A Pinout
+Looking into the USB-A plug (with the plastic tongue on top):
+
+```text
+ ┌─────────────────────────────────────────┐
+ │  [ 1 ]     [ 2 ]     [ 3 ]     [ 4 ]    │  <-- Plastic tongue (contacts on top)
+ │   +5V       D-        D+        GND     │
+ ├─────────────────────────────────────────┤
+ │                                         │  <-- Empty space
+ └─────────────────────────────────────────┘
+   ^ (Pin 1 - FAR LEFT)
+```
+
+- **Pin 1 (Far Left)**: **+5V VBUS** — **Cover this pin only**.
+- **Pin 2**: Data - (D-)
+- **Pin 3**: Data + (D+)
+- **Pin 4 (Far Right)**: Ground (GND)
+
+### Step-by-Step Procedure
+1. Cut a small strip of electrical or Kapton tape (~1–1.5 mm wide, 6–8 mm long).
+2. Using tweezers or a toothpick, place the tape over **Pin 1** (far left) along the plastic tongue.
+3. Wrap the excess tape around the edge so it does not slide off when plugged in.
+4. Ensure **Pins 2, 3, and 4** remain fully exposed.
+5. Plug the cable into the Raspberry Pi.
+
+### Verification Test
+1. Turn **OFF** the printer power switch (24V).
+2. Leave the Raspberry Pi **ON** with the USB cable connected.
+3. Check the Ender-3 screen/LEDs:
+   - **Success**: The printer screen and board remain completely dark and unpowered.
+   - **Failed**: The printer screen or LEDs faintly glow (5V is still leaking through).
+4. Turn **ON** the printer power switch and verify the printer connects (`curl http://pi3two.lan/printer/info` returns `"state": "ready"`).
+
 ## Remediation Checklist
 
-- [ ] **Tape the 5V VBUS pin**: Apply a small strip of electrical or Kapton tape over pin 1 (5V VBUS) on the USB-A plug connecting the Pi to the printer, or use a data-only USB cable / USB power blocker.
+- [ ] **Tape the 5V VBUS pin**: Follow the 5V tape mod above, or use a commercial USB power blocker / data-only cable.
 - [ ] **Shielded USB Cable with Ferrite Bead**: Use a short, high-quality shielded USB cable equipped with a ferrite bead.
 - [ ] **Cable Routing**: Keep the USB data cable separated from the 24V power supply cables and stepper motor wiring looms.
 - [ ] **Pi Power Supply**: Verify the Pi 3B is powered by an official or stable 5V 2.5A+ power supply.
