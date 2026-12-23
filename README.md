@@ -103,6 +103,10 @@ PETG profile in Cura: nozzle 235-245 °C (first layer 240 °C), bed 90 °C (firs
 
 Status 2026-12-21: firmware flashed, stack running, homing works. Calibrated for PETG: extruder and bed PID, hot Z offset (paper test 1.3, then raised to 1.95 in 0.1 mm steps from first-layer prints on textured PEI, bed 90 °C), Bed Mesh check (0.26 mm spread), `rotation_distance` (31.309, verified: 101 mm fed for 100 mm commanded). Still open: pasting the G-code above into Cura, first test print.
 
+### Troubleshooting
+
+- **Lost communication with MCU (`urb stopped: -32`)**: See [`docs/troubleshooting-mcu-disconnect.md`](docs/troubleshooting-mcu-disconnect.md) for root causes (5V USB backpowering, EMI) and hardware fixes (tape 5V pin, cable shielding, ferrite beads).
+
 ### Disk space on pi3two
 
 The Pi's SD card is only 8 GB, so never pull `mkuf/klipper:latest-tools` (~7 GB) there. The stack itself needs roughly 1.5 GB. If an interrupted pull leaves orphaned layers, `docker system prune -af && docker builder prune -af` over the `pi3two` context releases them after a few seconds. `sudo` needs a password on the Pi, so OS-level cleanup (apt cache, locales) must be done on the Pi itself.
