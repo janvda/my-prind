@@ -83,13 +83,19 @@ On stock Creality V4.2.2 boards, the motherboard fan is factory-wired to the con
   <img src="../img/motherboard-fan-24v-rewire.jpg" alt="Motherboard fan rewired to constant 24V screw terminals" width="600px">
 </p>
 
+## Pi 3B USB Split-Transaction Fix (`dwc_otg.fiq_fsm_enable=0`)
+
+When a High-Speed USB webcam (480 Mbps) and a Full-Speed serial device (12 Mbps CH340) share the single `dwc_otg` USB controller on the Raspberry Pi 3B, the kernel's FIQ state machine can drop split transactions under heavy video streaming, resulting in `urb stopped: -32`.
+- **Fix**: Add `dwc_otg.fiq_fsm_enable=0` to `/boot/firmware/cmdline.txt` on the Pi to switch from hardware FIQ state machine to standard software interrupt scheduling.
+
 ## Remediation Checklist
 
 - [x] **Rewire Motherboard Fan to Constant 24V**: Mainboard fan connected to constant 24V terminal block for continuous enclosure cooling.
-- [ ] **Tape the 5V VBUS pin / Cut 5V Wire**: Disconnect 5V VBUS on the USB connection to eliminate ground loops.
+- [x] **Disconnect 5V VBUS Line**: Severed the 5V red wire / taped pin 1 on the USB cable.
+- [x] **Pi 3B USB Split-Transaction Parameter**: Applied `dwc_otg.fiq_fsm_enable=0` in `/boot/firmware/cmdline.txt`.
 - [ ] **Shielded USB Cable with Ferrite Bead**: Use a short, high-quality shielded USB cable equipped with a ferrite bead.
 - [ ] **Cable Routing**: Keep the USB data cable separated from the 24V power supply cables and stepper motor wiring looms.
-- [ ] **Pi Power Supply & Bus Contention**: Verify Pi 3B power stability and monitor USB webcam bus load.
+- [ ] **Webcam Bandwidth Optimization**: Lower webcam framerate (e.g. `--desired-fps=5`) if needed.
 
 ## Recovery
 
