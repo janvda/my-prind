@@ -74,12 +74,18 @@ Looking into the USB-A plug (with the plastic tongue on top):
    - **Failed**: The printer screen or LEDs faintly glow (5V is still leaking through).
 4. Turn **ON** the printer power switch and verify the printer connects (`curl http://pi3two.lan/printer/info` returns `"state": "ready"`).
 
+## Motherboard Fan Rewiring (Constant 24V)
+
+On stock Creality V4.2.2 boards, the motherboard fan is factory-wired to the controllable `PA0` part-cooling circuit. When printing PETG with low or zero part fan speed, the electronics enclosure overheats from the 90 °C bed.
+- **Fix**: Move the motherboard cooling fan wires (Red `+` / Black `-`) to the **constant 24V screw terminals** on the board so the fan runs at 100% continuously whenever the printer is powered on.
+
 ## Remediation Checklist
 
-- [ ] **Tape the 5V VBUS pin**: Follow the 5V tape mod above, or use a commercial USB power blocker / data-only cable.
+- [x] **Rewire Motherboard Fan to Constant 24V**: Mainboard fan connected to constant 24V terminal block for continuous enclosure cooling.
+- [ ] **Tape the 5V VBUS pin / Cut 5V Wire**: Disconnect 5V VBUS on the USB connection to eliminate ground loops.
 - [ ] **Shielded USB Cable with Ferrite Bead**: Use a short, high-quality shielded USB cable equipped with a ferrite bead.
 - [ ] **Cable Routing**: Keep the USB data cable separated from the 24V power supply cables and stepper motor wiring looms.
-- [ ] **Pi Power Supply**: Verify the Pi 3B is powered by an official or stable 5V 2.5A+ power supply.
+- [ ] **Pi Power Supply & Bus Contention**: Verify Pi 3B power stability and monitor USB webcam bus load.
 
 ## Recovery
 
