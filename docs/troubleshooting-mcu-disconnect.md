@@ -79,6 +79,10 @@ Looking into the USB-A plug (with the plastic tongue on top):
 On stock Creality V4.2.2 boards, the motherboard fan is factory-wired to the controllable `PA0` part-cooling circuit. When printing PETG with low or zero part fan speed, the electronics enclosure overheats from the 90 °C bed.
 - **Fix**: Move the motherboard cooling fan wires (Red `+` / Black `-`) to the **constant 24V screw terminals** on the board so the fan runs at 100% continuously whenever the printer is powered on.
 
+<p align="center">
+  <img src="../img/motherboard-fan-24v-rewire.jpg" alt="Motherboard fan rewired to constant 24V screw terminals" width="600px">
+</p>
+
 ## Remediation Checklist
 
 - [x] **Rewire Motherboard Fan to Constant 24V**: Mainboard fan connected to constant 24V terminal block for continuous enclosure cooling.
