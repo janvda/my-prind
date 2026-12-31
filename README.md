@@ -1,5 +1,8 @@
 <p align=center><img src=img/prind-logo.png height=400px></p>
 
+> [!WARNING]
+> This is a **public** GitHub repository. Anyone can read it and its history. Never commit secrets such as passwords, API keys, bot tokens (`bot_token`, `auth_token`) or other private data (see `config/telegram.conf`, `moonraker-obico.cfg`).
+
 # prind
 [![Build and Publish Images](https://github.com/mkuf/prind/actions/workflows/image-build-and-publish-schedule.yaml/badge.svg)](https://github.com/mkuf/prind/actions/workflows/image-build-and-publish-schedule.yaml)
 
@@ -102,6 +105,10 @@ END_PRINT
 PETG profile in Cura: nozzle 235-245 °C (first layer 240 °C), bed 90 °C (first layer 90 °C; the PID and Z offset were tuned at 80 °C), fan 20-40 % (first layer 0 %), print speed 40-60 mm/s. Fan and speed are slicer settings; `max_velocity: 150` in `printer.cfg` is only the upper limit. `START_PRINT` defaults to 90 °C / 240 °C if called without parameters.
 
 Status 2026-12-21: firmware flashed, stack running, homing works. Calibrated for PETG: extruder and bed PID, hot Z offset (paper test 1.3, then raised to 1.95 in 0.1 mm steps from first-layer prints on textured PEI, bed 90 °C), Bed Mesh check (0.26 mm spread), `rotation_distance` (31.309, verified: 101 mm fed for 100 mm commanded). Still open: pasting the G-code above into Cura, first test print.
+
+### Designing 3D prints
+
+Parametric models for this printer are designed in the [`my-sculta`](https://github.com/janvda/my-sculta) repository (a catalog built with [Sculta](https://github.com/wrong-nebula/sculta)). It compiles each model and variant to STL, STEP, 3MF and GLB; load the STL or 3MF into Cura and slice as described in [Cura G-code](#cura-g-code). Keep models within the 220 x 220 mm print volume (`position_max` in `config/printer.cfg`).
 
 ### Troubleshooting
 
