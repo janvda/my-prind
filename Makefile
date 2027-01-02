@@ -15,7 +15,7 @@ endif
 COMPOSE=docker compose --profile $(PROFILE)
 
 default:
-	@echo "usage: make [sync|config|pull|up|down|restart|ps|logs|klippy-log|webcam-check]   (PROFILE=$(PROFILE))"
+	@echo "usage: make [sync|config|pull|up|down|restart|ps|logs|klippy-log|webcam-check|open]   (PROFILE=$(PROFILE))"
 
 ## Config Sync: copy the Config Directory and compose files to the Pi
 sync:
@@ -50,4 +50,7 @@ webcam-check:
 	@echo
 	curl -sf -m 10 -o /tmp/webcam.jpg -w "snapshot: %{http_code} %{size_download} bytes -> /tmp/webcam.jpg\n" http://pi3two.lan/webcam/snapshot
 
-.PHONY: default sync config pull up down restart ps logs klippy-log webcam-check
+open:
+	open http://pi3two.lan
+
+.PHONY: default sync config pull up down restart ps logs klippy-log webcam-check open
